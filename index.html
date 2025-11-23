@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Newsketcher - Intelligent News Summarization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        select {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .progress-info {
+            text-align: center;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .feed-item {
+            padding: 10px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feed-item input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .feed-item .status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        .status.valid {
+            background: #28a745;
+            color: white;
+        }
+
+        .status.invalid {
+            background: #dc3545;
+            color: white;
+        }
+
+        .status.checking {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .overview {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .overview h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .domain-section {
+            margin-bottom: 40px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+        }
+
+        .domain-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .domain-header h2 {
+            font-size: 1.8em;
+            color: #333;
+        }
+
+        .domain-header .badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .summary-content {
+            line-height: 1.8;
+            color: #555;
+            font-size: 1.05em;
+        }
+
+        .summary-content h3 {
+            color: #667eea;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        .summary-content ul, .summary-content ol {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .summary-content li {
+            margin-bottom: 8px;
+        }
+
+        .articles-list {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .article-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .article-item a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .article-item a:hover {
+            text-decoration: underline;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px;
+            border-left: 5px solid #c33;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn, select {
+                width: 100%;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 AI Newsketcher</h1>
+            <p>Intelligent News Summarization System - AI-Powered Daily News Briefings</p>
+        </div>
+
+        <div class="controls">
+            <select id="briefingType">
+                <option value="morning">Morning Briefing - Previous day 6 PM to today 6 AM</option>
+                <option value="evening">Evening Briefing - Today 6 AM to 6 PM</option>
+                <option value="realtime">Search News - Last 6 hours</option>
+            </select>
+            <select id="domainSelect">
+                <option value="">All Domains</option>
+                <option value="politics">🏛️ Politics</option>
+                <option value="finance">💰 Finance</option>
+                <option value="entertainment">🎬 Entertainment</option>
+                <option value="health">🏥 Health</option>
+            </select>
+            <button class="btn btn-primary" onclick="generateSummary()">Generate Summary</button>
+            <button class="btn btn-secondary" onclick="loadHistory('daily')">View History Daily Briefings</button>
+            <button class="btn btn-secondary" onclick="loadHistory('realtime')">View Search Records</button>
+            <button class="btn btn-secondary" onclick="exportMarkdown()">Export Markdown</button>
+            <button class="btn btn-secondary" onclick="exportPDF()">Export PDF</button>
+            <button class="btn btn-secondary" onclick="openCustomDomainModal()">Custom Domain</button>
+        </div>
+        
+        <div class="controls" style="margin-top: 10px;">
+            <label style="margin-right: 10px; font-weight: 600;">Detail Level:</label>
+            <select id="detailLevel" style="padding: 8px 12px;">
+                <option value="standard">Standard (200-300 words)</option>
+                <option value="concise">Concise (100-150 words)</option>
+                <option value="detailed">Detailed (400-500 words)</option>
+            </select>
+        </div>
+
+        <div id="content" class="content">
+            <div class="overview">
+                <h2>Welcome to AI Newsketcher</h2>
+                <p>Select briefing type and domain, then click "Generate Summary" to start</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by Claude AI | Data Sources: Reuters, Politico, WSJ, CNBC, Variety, STAT News and other US media</p>
+        </div>
+    </div>
+
+    <!-- Custom Domain Modal -->
+    <div id="customDomainModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCustomDomainModal()">&times;</span>
+            <h2>Custom Domain Management</h2>
+            
+            <div style="margin: 20px 0;">
+                <h3>Add New Domain</h3>
+                <div style="margin: 15px 0;">
+                    <label>Domain Name:</label>
+                    <input type="text" id="newDomainName" placeholder="e.g., sport, technology" style="width: 200px; padding: 8px; margin-left: 10px;">
+                    <button class="btn btn-primary" onclick="suggestFeeds()" style="margin-left: 10px;">Let AI Recommend Sources</button>
+                </div>
+                
+                <div id="suggestedFeeds" style="margin: 15px 0; display: none;">
+                    <label>Recommended RSS Feeds (editable):</label>
+                    <div id="feedsList"></div>
+                    <div style="margin-top: 10px;">
+                        <label>Emoji:</label>
+                        <input type="text" id="domainEmoji" value="📰" style="width: 60px; padding: 8px; margin-left: 10px;">
+                    </div>
+                    <button class="btn btn-primary" onclick="addCustomDomain()" style="margin-top: 15px;">Add Domain</button>
+                </div>
+            </div>
+            
+            <div style="margin: 30px 0; border-top: 2px solid #e0e0e0; padding-top: 20px;">
+                <h3>Added Custom Domains</h3>
+                <div id="customDomainsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        let currentTaskId = null;
+        let progressInterval = null;
+        const domainInfo = {
+            politics: { emoji: "🏛️", name: "Politics" },
+            finance: { emoji: "💰", name: "Finance" },
+            entertainment: { emoji: "🎬", name: "Entertainment" },
+            health: { emoji: "🏥", name: "Health" }
+        };
+
+        async function generateSummary() {
+            const briefingType = document.getElementById('briefingType').value;
+            const domain = document.getElementById('domainSelect').value;
+            const contentDiv = document.getElementById('content');
+
+            // Clear previous progress polling
+            if (progressInterval) clearInterval(progressInterval);
+
+            // Show loading state and progress bar
+            contentDiv.innerHTML = `
+                <div class="progress-container">
+                    <h2>Generating Summary...</h2>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+                    </div>
+                    <div class="progress-info" id="progressInfo">Initializing...</div>
+                </div>
+            `;
+
+            try {
+                const detailLevel = document.getElementById('detailLevel').value;
+                const response = await fetch(
+                    `${API_BASE}/api/summarize?briefing_type=${briefingType}&domain=${domain || ''}&detail_level=${detailLevel}`
+                );
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Generation failed');
+                }
+
+                // If task_id exists, start polling progress
+                if (data.task_id) {
+                    currentTaskId = data.task_id;
+                    startProgressPolling(data.task_id);
+                } else {
+                    // Directly display result (may be cached)
+                    displaySummary(data);
+                }
+            } catch (error) {
+                if (progressInterval) clearInterval(progressInterval);
+                contentDiv.innerHTML = `
+                    <div class="error">
+                        <h3>❌ Error</h3>
+                        <p>${error.message}</p>
+                        <p style="margin-top: 10px; font-size: 0.9em;">Please check:</p>
+                        <ul style="margin-left: 20px; margin-top: 5px;">
+                            <li>API key is configured</li>
+                            <li>Network connection is normal</li>
+                            <li>RSS feeds are accessible</li>
+                        </ul>
+                    </div>
+                `;
+            }
+        }
+
+        function startProgressPolling(taskId) {
+            progressInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/api/progress/${taskId}`);
+                    const progress = await response.json();
+                    
+                    const progressFill = document.getElementById('progressFill');
+                    const progressInfo = document.getElementById('progressInfo');
+                    
+                    if (progressFill && progressInfo) {
+                        progressFill.style.width = progress.progress + '%';
+                        progressFill.textContent = progress.progress + '%';
+                        
+                        const domainName = progress.current_domain ? 
+                            (domainInfo[progress.current_domain]?.name || progress.current_domain) : '';
+                        progressInfo.textContent = progress.message || 
+                            `Processing... (${progress.completed_domains || 0}/${progress.total_domains || 5})`;
+                    }
+                    
+                    if (progress.status === 'completed' || progress.status === 'error') {
+                        clearInterval(progressInterval);
+                        // Re-fetch results
+                        const briefingType = document.getElementById('briefingType').value;
+                        const domain = document.getElementById('domainSelect').value;
+                        const detailLevel = document.getElementById('detailLevel').value;
+                        const resultResponse = await fetch(
+                            `${API_BASE}/api/summarize?briefing_type=${briefingType}&domain=${domain || ''}&detail_level=${detailLevel}`
+                        );
+                        const resultData = await resultResponse.json();
+                        if (resultData.success) {
+                            displaySummary(resultData);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Progress polling error:', error);
+                }
+            }, 500); // Poll every 500ms
+        }
+
+        function displaySummary(data) {
+            const contentDiv = document.getElementById('content');
+
+            let html = `
+                <div class="overview">
+                    <h2>📊 Today's Overview</h2>
+                    <p><strong>Date:</strong> ${data.date} | <strong>Type:</strong> ${
+                        data.briefing_type === 'morning' ? 'Morning Briefing (Previous day 6 PM - Today 6 AM)' : 
+                        data.briefing_type === 'evening' ? 'Evening Briefing (Today 6 AM - 6 PM)' : 
+                        'Search News (Last 6 hours)'
+                    }</p>
+                    ${data.time_range ? `<p><strong>Time Range:</strong> ${new Date(data.time_range.start).toLocaleString()} - ${new Date(data.time_range.end).toLocaleString()}</p>` : ''}
+                    <p><strong>Total Articles:</strong> ${data.total_articles} articles</p>
+                    ${data.cached_domains > 0 ? `<p><strong>Cache Hits:</strong> ${data.cached_domains} domains</p>` : ''}
+                </div>
+            `;
+
+            for (const [domain, domainData] of Object.entries(data.domains)) {
+                const info = domainInfo[domain] || { emoji: "📰", name: domain };
+                html += `
+                    <div class="domain-section">
+                        <div class="domain-header">
+                            <h2>${info.emoji} ${info.name}</h2>
+                            <span class="badge">${domainData.article_count} articles</span>
+                            ${domainData.cached ? '<span class="badge" style="background: #28a745; margin-left: 10px;">Cached</span>' : ''}
+                        </div>
+                        <div class="summary-content">
+                            ${formatMarkdown(domainData.summary)}
+                        </div>
+                        ${domainData.articles && domainData.articles.length > 0 ? `
+                            <div class="articles-list">
+                                <h4>Related Articles:</h4>
+                                ${domainData.articles.map(article => `
+                                    <div class="article-item">
+                                        <a href="${article.url}" target="_blank">${article.title}</a>
+                                        ${article.summary ? `<p style="margin-top: 5px; font-size: 0.9em; color: #666;">${article.summary.substring(0, 100)}...</p>` : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            contentDiv.innerHTML = html;
+        }
+
+        function formatMarkdown(text) {
+            if (!text) return '<p>No content available</p>';
+            
+            // Simple Markdown conversion
+            let html = text
+                .replace(/^# (.*$)/gim, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gim, '<h4>$1</h4>')
+                .replace(/^\* (.*$)/gim, '<li>$1</li>')
+                .replace(/^- (.*$)/gim, '<li>$1</li>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+            
+            // Wrap consecutive li in ul
+            html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+            
+            // Wrap paragraphs
+            const lines = html.split('\n');
+            let result = [];
+            let currentParagraph = [];
+            
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                    if (currentParagraph.length > 0) {
+                        result.push('<p>' + currentParagraph.join(' ') + '</p>');
+                        currentParagraph = [];
+                    }
+                } else if (trimmed.startsWith('<h') || trimmed.startsWith('<ul') || trimmed.startsWith('</ul') || trimmed.startsWith('<li')) {
+                    if (currentParagraph.length > 0) {
+                        result.push('<p>' + currentParagraph.join(' ') + '</p>');
+                        currentParagraph = [];
+                    }
+                    result.push(trimmed);
+                } else {
+                    currentParagraph.push(trimmed);
+                }
+            }
+            
+            if (currentParagraph.length > 0) {
+                result.push('<p>' + currentParagraph.join(' ') + '</p>');
+            }
+            
+                return result.join('\n');
+        }
+
+        async function exportMarkdown() {
+            try {
+                const response = await fetch(`${API_BASE}/api/export/markdown`);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `news_brief_${new Date().toISOString().split('T')[0]}.md`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } catch (error) {
+                alert('Export failed: ' + error.message);
+            }
+        }
+
+        async function exportPDF() {
+            try {
+                const response = await fetch(`${API_BASE}/api/export/pdf`);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `news_brief_${new Date().toISOString().split('T')[0]}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } catch (error) {
+                alert('Export failed: ' + error.message);
+            }
+        }
+
+        async function loadHistory(recordType = null) {
+            const contentDiv = document.getElementById('content');
+            const typeName = recordType === 'daily' ? 'History Daily Briefings' : recordType === 'realtime' ? 'Search Records' : 'All';
+            contentDiv.innerHTML = `<div class="loading"><div class="spinner"></div><h2>Loading ${typeName} history...</h2></div>`;
+
+            try {
+                const url = recordType ? `${API_BASE}/api/history?record_type=${recordType}&limit=30` : `${API_BASE}/api/history?limit=30`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.history.length === 0) {
+                    contentDiv.innerHTML = '<div class="overview"><h2>No History Records</h2><p>History records will appear here after generating a summary</p></div>';
+                    return;
+                }
+
+                let html = `<div class="overview"><h2>📅 ${typeName} History</h2><p>Total ${data.history.length} records</p></div>`;
+                
+                // Group by date and type
+                const grouped = {};
+                data.history.forEach(item => {
+                    const key = `${item.date}_${item.type}_${item.record_type || 'daily'}`;
+                    if (!grouped[key]) {
+                        grouped[key] = { 
+                            date: item.date, 
+                            type: item.type, 
+                            record_type: item.record_type || 'daily',
+                            domains: {} 
+                        };
+                    }
+                    grouped[key].domains[item.domain] = item;
+                });
+
+                for (const [key, group] of Object.entries(grouped)) {
+                    const typeLabel = group.type === 'morning' ? 'Morning Briefing' : group.type === 'evening' ? 'Evening Briefing' : 'Search News';
+                    const recordTypeLabel = group.record_type === 'realtime' ? ' [Search]' : ' [Daily]';
+                    html += `
+                        <div class="domain-section">
+                            <div class="domain-header" style="display: flex; justify-content: space-between; align-items: center;">
+                                <h2>${group.date} - ${typeLabel}${recordTypeLabel}</h2>
+                                <button class="btn btn-secondary" onclick="deleteHistoryRecord('${group.date}', '${group.type}', '${group.record_type}')" style="background: #dc3545; color: white; padding: 8px 16px; font-size: 0.9em;">Delete</button>
+                            </div>
+                    `;
+                    
+                    for (const [domain, item] of Object.entries(group.domains)) {
+                        const info = {
+                            politics: { emoji: "🏛️", name: "Politics" },
+                            finance: { emoji: "💰", name: "Finance" },
+                            entertainment: { emoji: "🎬", name: "Entertainment" },
+                            health: { emoji: "🏥", name: "Health" }
+                        }[domain] || { emoji: "📰", name: domain };
+                        
+                        html += `
+                            <div style="margin-bottom: 20px;">
+                                <h3>${info.emoji} ${info.name} (${item.article_count} articles)</h3>
+                                <div class="summary-content">${formatMarkdown(item.content)}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    html += '</div>';
+                }
+
+                contentDiv.innerHTML = html;
+            } catch (error) {
+                contentDiv.innerHTML = `<div class="error"><h3>❌ Error</h3><p>${error.message}</p></div>`;
+            }
+        }
+
+        // Custom domain functions
+        function openCustomDomainModal() {
+            document.getElementById('customDomainModal').style.display = 'block';
+            loadCustomDomains();
+        }
+
+        function closeCustomDomainModal() {
+            document.getElementById('customDomainModal').style.display = 'none';
+            document.getElementById('newDomainName').value = '';
+            document.getElementById('suggestedFeeds').style.display = 'none';
+            document.getElementById('feedsList').innerHTML = '';
+        }
+
+        async function suggestFeeds() {
+            const domainName = document.getElementById('newDomainName').value.trim();
+            if (!domainName) {
+                alert('Please enter domain name');
+                return;
+            }
+
+            const feedsList = document.getElementById('feedsList');
+            feedsList.innerHTML = '<p>Asking AI to recommend RSS feeds...</p>';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/suggest-feeds`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ domain_name: domainName })
+                });
+
+                const data = await response.json();
+                
+                if (data.success && data.suggested_feeds.length > 0) {
+                    feedsList.innerHTML = '';
+                    data.suggested_feeds.forEach((feed, index) => {
+                        const feedItem = document.createElement('div');
+                        feedItem.className = 'feed-item';
+                        feedItem.innerHTML = `
+                            <input type="text" id="feed_${index}" value="${feed}" style="flex: 1;">
+                            <span class="status valid">✓ Verified</span>
+                        `;
+                        feedsList.appendChild(feedItem);
+                    });
+                    document.getElementById('suggestedFeeds').style.display = 'block';
+                } else {
+                    // Show raw suggestions (if verification failed)
+                    feedsList.innerHTML = '<p style="color: orange; margin-bottom: 10px;">AI recommended the following RSS feeds, but verification failed. You can manually edit and add them:</p>';
+                    
+                    // If there are raw suggestions, display them
+                    if (data.raw_suggestions && data.raw_suggestions.length > 0) {
+                        data.raw_suggestions.forEach((feed, index) => {
+                            const feedItem = document.createElement('div');
+                            feedItem.className = 'feed-item';
+                            feedItem.innerHTML = `
+                                <input type="text" id="feed_${index}" value="${feed}" style="flex: 1;">
+                                <span class="status checking">Pending Verification</span>
+                            `;
+                            feedsList.appendChild(feedItem);
+                        });
+                    } else {
+                        // Allow manual input
+                        const feedItem = document.createElement('div');
+                        feedItem.className = 'feed-item';
+                        feedItem.innerHTML = `
+                            <input type="text" id="feed_0" placeholder="Enter RSS feed URL" style="flex: 1;">
+                            <span class="status checking">Pending Verification</span>
+                        `;
+                        feedsList.appendChild(feedItem);
+                    }
+                    document.getElementById('suggestedFeeds').style.display = 'block';
+                }
+            } catch (error) {
+                feedsList.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+
+        async function addCustomDomain() {
+            const domainName = document.getElementById('newDomainName').value.trim();
+            const emoji = document.getElementById('domainEmoji').value || '📰';
+            
+            if (!domainName) {
+                alert('Please enter domain name');
+                return;
+            }
+
+            // Collect all RSS feeds
+            const feeds = [];
+            const feedInputs = document.querySelectorAll('#feedsList input');
+            feedInputs.forEach(input => {
+                const url = input.value.trim();
+                if (url) {
+                    feeds.push(url);
+                }
+            });
+
+            if (feeds.length === 0) {
+                alert('Please add at least one RSS feed');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/custom-domain`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        domain_name: domainName,
+                        feeds: feeds,
+                        emoji: emoji
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Custom domain added successfully!');
+                    closeCustomDomainModal();
+                    loadCustomDomains();
+                    // Refresh page to update domain selection
+                    location.reload();
+                } else {
+                    alert('Add failed: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Add failed: ' + error.message);
+            }
+        }
+
+        async function loadCustomDomains() {
+            try {
+                const response = await fetch(`${API_BASE}/api/custom-domains`);
+                const data = await response.json();
+                
+                const listDiv = document.getElementById('customDomainsList');
+                if (data.domains.length === 0) {
+                    listDiv.innerHTML = '<p>No custom domains</p>';
+                    return;
+                }
+
+                let html = '';
+                data.domains.forEach(domain => {
+                    html += `
+                        <div style="padding: 15px; margin: 10px 0; background: #f8f9fa; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>${domain.emoji} ${domain.name}</strong>
+                                <div style="margin-top: 5px; font-size: 0.9em; color: #666;">
+                                    ${domain.feeds.length} RSS feeds
+                                </div>
+                            </div>
+                            <button class="btn btn-secondary" onclick="deleteCustomDomain('${domain.name}')" style="background: #dc3545; color: white;">Delete</button>
+                        </div>
+                    `;
+                });
+                listDiv.innerHTML = html;
+            } catch (error) {
+                console.error('Failed to load custom domains:', error);
+            }
+        }
+
+        async function deleteCustomDomain(domainName) {
+            if (!confirm(`Are you sure you want to delete domain "${domainName}"?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/custom-domain/${domainName}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Delete successful!');
+                    loadCustomDomains();
+                    // Refresh page
+                    location.reload();
+                } else {
+                    alert('Delete failed');
+                }
+            } catch (error) {
+                alert('Delete failed: ' + error.message);
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('customDomainModal');
+            if (event.target == modal) {
+                closeCustomDomainModal();
+            }
+        }
+
+        // Delete history record
+        async function deleteHistoryRecord(date, type, recordType) {
+            const typeLabel = type === 'morning' ? 'Morning Briefing' : type === 'evening' ? 'Evening Briefing' : 'Search News';
+            if (!confirm(`Are you sure you want to delete the ${typeLabel} record for ${date}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/history/delete`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        date: date,
+                        type: type,
+                        record_type: recordType
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Delete successful!');
+                    // Reload history records
+                    const recordType = data.record_type || 'daily';
+                    loadHistory(recordType);
+                } else {
+                    alert('Delete failed: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Delete failed: ' + error.message);
+            }
+        }
+
+        // Load custom domains on page load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE}/api/custom-domains`);
+                const data = await response.json();
+                
+                // Update domainInfo
+                data.domains.forEach(domain => {
+                    domainInfo[domain.name] = { emoji: domain.emoji, name: domain.name };
+                });
+
+                // Update domain selection dropdown
+                const domainSelect = document.getElementById('domainSelect');
+                data.domains.forEach(domain => {
+                    const option = document.createElement('option');
+                    option.value = domain.name;
+                    option.textContent = `${domain.emoji} ${domain.name} (Custom)`;
+                    domainSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Failed to load custom domains:', error);
+            }
+        });
+    </script>
+</body>
+</html>
+
